@@ -52,40 +52,41 @@ def fl():
     h=pd.read_csv(DATA/'fl_rounds.csv');cost=pd.read_csv(DATA/'fl_target_cost.csv')
     methods=['function','fairness','rate','ao_qDFT65']
     colors=['#b32624','#247ba0','#e19a29','#33815c','#333333'];labels=['Function','Fairness','Rate','Component AO','Ideal']
-    fig,axs=plt.subplots(2,2,figsize=(11,8),layout='constrained')
-    for row,tau in enumerate([2000,50000]):
-        for method,color,label in zip(methods+['ideal'],colors,labels):
-            g=h[(h.tau==tau)&(h.method==method)].dropna(subset=['accuracy']).groupby(['environment_seed','round']).accuracy.mean().groupby('round').agg(['mean','std'])
-            axs[row,0].plot(g.index,g['mean']*100,color=color,label=label,ls='--' if method in ['ideal','ao_qDFT65'] else '-')
-            if method in methods[:3]:axs[row,0].fill_between(g.index,(g['mean']-g['std'])*100,(g['mean']+g['std'])*100,color=color,alpha=.08)
-        axs[row,0].set(title=f'({chr(97+2*row)}) Coherence {tau:,} uses',xlabel='Communication round',ylabel='Test accuracy (%)');axs[row,0].legend(ncol=2,loc='lower right')
+    fig,axs=plt.subplots(1,3,figsize=(9.6,2.9),layout='constrained')
+    # Average trajectories within each environment before averaging environments.
+    for method,color,label in zip(methods+['ideal'],colors,labels):
+        g=h[(h.tau==2000)&(h.method==method)].dropna(subset=['accuracy']).groupby(['environment_seed','round']).accuracy.mean().groupby('round').agg(['mean','std'])
+        axs[0].plot(g.index,g['mean']*100,color=color,label=label,ls='--' if method in ['ideal','ao_qDFT65'] else '-')
+        if method in methods[:3]:axs[0].fill_between(g.index,(g['mean']-g['std'])*100,(g['mean']+g['std'])*100,color=color,alpha=.08)
+    axs[0].set(title='(a) Short-coherence learning',xlabel='Communication round',ylabel='Test accuracy (%)')
+    axs[0].legend(ncol=2,loc='lower right')
+    for ax,tau,letter in zip(axs[1:],[2000,50000],['b','c']):
         for i,threshold in enumerate([.7,.75,.8]):
             for j,(method,color,label) in enumerate(zip(methods,colors,labels)):
                 q=cost[(cost.tau==tau)&(cost.method==method)&(cost.rule=='first')&np.isclose(cost.threshold,threshold)]
                 assert len(q)==30, 'Expected all 30 trajectories for each target'
                 reached=q.reached.astype(str).str.lower().eq('true')
                 if not reached.all():
-                    axs[row,1].text(i+(j-1.5)*.19,.08,f'{int(reached.sum())}/30',rotation=90,ha='center',fontsize=7)
+                    ax.text(i+(j-1.5)*.19,.08,f'{int(reached.sum())}/30',rotation=90,ha='center',fontsize=7)
                     continue
                 values=q.groupby('environment_seed').channel_uses.mean().to_numpy();assert len(values)==10
                 mean,half=interval(values);x=i+(j-1.5)*.19
-                axs[row,1].bar(x,mean/1e6,.18,color=color,label=label if i==0 else None,yerr=half/1e6,error_kw={'capsize':2,'elinewidth':.8})
-                axs[row,1].scatter(x+np.linspace(-.06,.06,10),values/1e6,s=7,c='black',alpha=.55,zorder=3)
-        axs[row,1].set(title=f'({chr(98+2*row)}) First observed crossing',xlabel='Target accuracy',ylabel='Uplink uses (million)',ylim=(0,None));axs[row,1].set_xticks(range(3),['70%','75%','80%']);axs[row,1].legend(ncol=2)
+                ax.bar(x,mean/1e6,.18,color=color,label=label if i==0 else None,yerr=half/1e6,error_kw={'capsize':2,'elinewidth':.8})
+                ax.scatter(x+np.linspace(-.06,.06,10),values/1e6,s=7,c='black',alpha=.55,zorder=3)
+        ax.set(title=f'({letter}) Coherence {tau:,} uses',xlabel='Target accuracy',ylabel='Uplink uses (million)',ylim=(0,None))
+        ax.set_xticks(range(3),['70%','75%','80%']);ax.legend(ncol=2)
     save(fig,5)
 
 def bound():
     d=pd.read_csv(DATA/'bounds.csv');assert len(d)==240
-    grid=[2,4,8,16];fig,axs=plt.subplots(1,2,figsize=(10,3.65),layout='constrained')
+    grid=[2,4,8,16];fig,ax=plt.subplots(figsize=(3.6,2.8),layout='constrained')
     for key,label,color,marker in [('old_upper','Original bound','#b53b3b','s'),('tx_upper','One transmit update','#2274a5','o'),('txrx_upper','Transmit + receive update','#198560','^')]:
-        axs[0].plot(grid,[d[d.L==v][key].mean() for v in grid],color=color,marker=marker,label=label)
-        axs[1].plot(grid,[(d[d.L==v][key]/d[d.L==v].gap_lower).median() for v in grid],color=color,marker=marker,label=label)
-    axs[0].plot(grid,[d[d.L==v].gap_lower.mean() for v in grid],'k--',label='Ideal gap (numerical reference)')
-    axs[0].set(ylabel='Mean aggregation-MSE loss / bound',title='(a) Same 60 states at each codebook size')
-    axs[1].set(ylabel='Median bound / ideal-gap ratio',title='(b) Tightening without fitted coefficients');axs[1].axhline(1,color='.45',ls=':')
-    for ax in axs:
-        ax.set(yscale='log',xlabel='Codebook size, L');ax.set_xscale('log',base=2);ax.set_xticks(grid,grid)
-    axs[0].legend();save(fig,6)
+        ax.plot(grid,[d[d.L==v][key].mean() for v in grid],color=color,marker=marker,label=label)
+    ax.plot(grid,[d[d.L==v].gap_lower.mean() for v in grid],'k--',label='Ideal gap (numerical reference)')
+    ax.set(ylabel='Mean aggregation-MSE loss / bound',yscale='log',xlabel='Codebook size, L')
+    ax.set_xscale('log',base=2);ax.set_xticks(grid,grid);ax.legend()
+    save(fig,6)
+
 
 def sensitivity():
     fig,axs=plt.subplots(2,2,figsize=(10,7),layout='constrained')
