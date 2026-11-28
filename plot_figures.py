@@ -103,7 +103,10 @@ def sensitivity():
                 values.append(a)
             stats=[interval(a) for a in values];ax.errorbar(grid,[x[0] for x in stats],yerr=[x[1] for x in stats],marker=marker,color=color,label=label,ls='--' if method in ['random','ao'] else '-',capsize=2,ms=4)
         ax.set(title=title,xlabel=xlabel,ylabel='Conditional aggregation NMSE',ylim=(0,None));ax.set_xticks(grid)
-    handles,labels=axs[0,0].get_legend_handles_labels();fig.legend(handles,labels,loc='outside lower center',ncol=6);save(fig,7)
+    handles, labels = axs[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc='outside lower center', ncol=6,
+               fontsize=10, markerscale=1.35, columnspacing=1.5)
+    save(fig, 7)
 
 def main():
     global DATA, OUT
