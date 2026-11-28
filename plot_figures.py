@@ -102,8 +102,6 @@ def sensitivity():
                     with np.load(DATA/f'{folder}/{seed}_{prefix}{v}.npz') as z:a.append(z[method].mean())
                 values.append(a)
             stats=[interval(a) for a in values];ax.errorbar(grid,[x[0] for x in stats],yerr=[x[1] for x in stats],marker=marker,color=color,label=label,ls='--' if method in ['random','ao'] else '-',capsize=2,ms=4)
-            width=min(np.diff(grid))*.025
-            for v,a in zip(grid,values):ax.scatter(v+np.linspace(-width,width,10),a,s=6,color=color,alpha=.25)
         ax.set(title=title,xlabel=xlabel,ylabel='Conditional aggregation NMSE',ylim=(0,None));ax.set_xticks(grid)
     handles,labels=axs[0,0].get_legend_handles_labels();fig.legend(handles,labels,loc='outside lower center',ncol=6);save(fig,7)
 
