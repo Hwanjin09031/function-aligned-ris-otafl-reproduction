@@ -72,9 +72,11 @@ def fl():
                 values=q.groupby('environment_seed').channel_uses.mean().to_numpy();assert len(values)==10
                 mean,half=interval(values);x=i+(j-1.5)*.19
                 ax.bar(x,mean/1e6,.18,color=color,label=label if i==0 else None,yerr=half/1e6,error_kw={'capsize':2,'elinewidth':.8})
-                ax.scatter(x+np.linspace(-.06,.06,10),values/1e6,s=7,c='black',alpha=.55,zorder=3)
+                # Preserve the cost-axis range of the individual environment means.
+                ax.update_datalim([(x, values.min() / 1e6), (x, values.max() / 1e6)])
         ax.set(title=f'({letter}) Coherence {tau:,} uses',xlabel='Target accuracy',ylabel='Uplink uses (million)',ylim=(0,None))
-        ax.set_xticks(range(3),['70%','75%','80%']);ax.legend(ncol=2)
+        ax.set_xticks(range(3), ['70%', '75%', '80%'])
+        ax.legend(ncol=2, loc='upper left' if tau == 2000 else 'lower left')
     save(fig,5)
 
 def bound():
